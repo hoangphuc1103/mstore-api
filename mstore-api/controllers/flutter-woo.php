@@ -62,6 +62,16 @@ class FlutterWoo extends FlutterBaseController
             ),
         ));
 
+        register_rest_route($this->namespace, '/estimated_delivery_dates', array(
+            array(
+                'methods' => "GET",
+                'callback' => array($this, 'get_estimated_delivery_date'),
+                'permission_callback' => function () {
+                    return parent::checkApiPermission();
+                }
+            ),
+        ));
+
         register_rest_route($this->namespace, '/payment_methods', array(
             array(
                 'methods' => WP_REST_Server::CREATABLE,
@@ -281,9 +291,9 @@ class FlutterWoo extends FlutterBaseController
     {
         global $wpdb;
 
-        $sql = "SELECT post_id 
+        $sql = "SELECT post_id
             FROM {$wpdb->prefix}postmeta
-            WHERE meta_key = '%s' 
+            WHERE meta_key = '%s'
             AND meta_value = '%s'";
 
         return $wpdb->get_var($wpdb->prepare($sql, $meta_key, $meta_value));
@@ -325,7 +335,7 @@ class FlutterWoo extends FlutterBaseController
 
 		if(isset($data) && is_numeric($data)){
 			$type = get_post_type($data);
-			
+
 			if($type){
 				if($type == 'product'){
 					$controller = new CUSTOM_WC_REST_Products_Controller();
@@ -393,7 +403,7 @@ class FlutterWoo extends FlutterBaseController
                         $line_items[] = $order["line_items"][$i];
                     }
                     $order["line_items"] = $line_items;
-              
+
                 	return array(
 						'type' => $type,
 						'data' => [$order],
@@ -689,7 +699,7 @@ class FlutterWoo extends FlutterBaseController
             }else{
                 return true;
             }
-            
+
         }
     }
 
@@ -729,7 +739,7 @@ class FlutterWoo extends FlutterBaseController
         if(isset($body['coupon_lines']) && is_array($body['coupon_lines']) && count($body['coupon_lines']) > 0){
             WC()->cart->apply_coupon($body['coupon_lines'][0]['code']);
         }
-        
+
         /* set calculation type if product is subscription to get shipping methods for subscription product have trial days */
         if (is_plugin_active('woocommerce-subscriptions/woocommerce-subscriptions.php')) {
             foreach ($body['line_items'] as $product) {
@@ -812,7 +822,7 @@ class FlutterWoo extends FlutterBaseController
 			$_GET['wc-ajax'] = 'update_order_review';
             $_POST['country'] = $shipping["country"];
 		}
-        
+
         $error = $this->add_items_to_cart($body['line_items']);
         if (is_string($error)) {
             return parent::sendError("invalid_item", $error, 400);
@@ -986,7 +996,7 @@ class FlutterWoo extends FlutterBaseController
         if($session == false){
 			return [];
 		}
-        
+
         // Get cart items array
         $cart_items = maybe_unserialize($session['cart']);
 
@@ -1000,10 +1010,10 @@ class FlutterWoo extends FlutterBaseController
                 $product_id = $cart_item['product_id'];
                 $variation_id = $cart_item['variation_id'];
                 $quantity = $cart_item['quantity'];
-    
+
                 $product = wc_get_product($product_id);
                 $product_data = $product_controller->prepare_object_for_response($product, $request)->get_data();
-    
+
                 if ($variation_id != 0) {
                     $variation = new WC_Product_Variation($variation_id);
                     $variation_data = $product_variation_controller->prepare_object_for_response($variation, $request)->get_data();
@@ -1071,11 +1081,11 @@ class FlutterWoo extends FlutterBaseController
 		if ($file["size"] == 0) {
 			return parent::sendError("invalid_file","File is required", 400);
 		}
-		
+
 		if ($file["type"] !== "application/json") {
 			return parent::sendError("invalid_file","You need to upload json file", 400);
 		}
-		
+
         $errMsg = FlutterUtils::upload_file_by_admin($file);
 		if ($errMsg != null) {
 			return parent::sendError("invalid_file","You need to upload config_xx.json file", 400);
@@ -1153,7 +1163,7 @@ class FlutterWoo extends FlutterBaseController
             } else {
                 $results[] = ["label" => WC()->countries->tax_or_vat() . $estimated_text, "value" => WC()->cart->get_taxes_total()];
             }
-			
+
 			return ["items" => $results, "taxes_total" => count($results) > 0 ? WC()->cart->get_taxes_total() : "0", "is_including_tax" => WC()->cart->display_prices_including_tax()];
         }else{
 			return ["items" => [], "taxes_total" => "0", "is_including_tax" => false];
@@ -1190,12 +1200,12 @@ class FlutterWoo extends FlutterBaseController
             }
 
             return [
-                "points" => $myPoints, 
-                "price_rate" => floatval($price_rate), 
-                "points_rate" => intval($points_rate), 
-                "cart_price_rate" => floatval($monetary_value), 
-                "cart_points_rate" => intval($points), 
-                "max_point_discount" => $max_point_discount, 
+                "points" => $myPoints,
+                "price_rate" => floatval($price_rate),
+                "points_rate" => intval($points_rate),
+                "cart_price_rate" => floatval($monetary_value),
+                "cart_points_rate" => intval($points),
+                "max_point_discount" => $max_point_discount,
                 "max_product_point_discount" => $max_product_point_discount];
         } else {
             return parent::sendError("disabled_redemption", "Disabled partial redemption", 400);
@@ -1269,7 +1279,7 @@ class FlutterWoo extends FlutterBaseController
                 return parent::sendError("cookie_required","User-Cookie is required", 400);
             }
         }
-       
+
 		$images = $request['images'];
         $controller = new WC_REST_Product_Reviews_Controller();
 		$response = $controller->create_item($request);
@@ -1286,7 +1296,7 @@ class FlutterWoo extends FlutterBaseController
 		global $WCFMmp;
 		if(apply_filters('wcfm_is_pref_vendor_reviews', true) && $WCFMmp){
 			$WCFMmp->wcfmmp_reviews->wcfmmp_add_store_review( $comment_id );
-		}    
+		}
 		if(is_plugin_active('woo-photo-reviews/woo-photo-reviews.php') || is_plugin_active('woocommerce-photo-reviews/woocommerce-photo-reviews.php')){
             if(isset($images)){
                 $images = $images;
@@ -1305,6 +1315,242 @@ class FlutterWoo extends FlutterBaseController
         $review = get_comment( $comment_id );
         $response = $controller->prepare_item_for_response( $review, $request );
         return $response;
+    }
+
+    public function get_estimated_delivery_date($request) {
+        if (is_plugin_active('wpc-estimated-delivery-date/wpc-estimated-delivery-date.php')) {
+            try {
+                $settings = get_option('wpced_settings', []);
+                $rules = get_option('wpced_rules', []);
+                $product_id = absint($request->get_param('product_id'));
+                $variation_id = absint($request->get_param('variation_id'));
+                $shipping_method = sanitize_text_field($request->get_param('shipping_method'));
+                $date_format_value = isset($settings['date_format']) ? $settings['date_format'] : 'M j, Y';
+                $date_format_custom = isset($settings['date_format_custom']) ? $settings['date_format_custom'] : '';
+                $resolved_date_format = $date_format_value;
+                $shipping_zones = class_exists('Wpced_Backend') ? Wpced_Backend::get_zones() : [];
+                $shipping_methods = class_exists('Wpced_Backend') ? Wpced_Backend::get_methods() : [];
+                $resolved = null;
+                $product_meta = null;
+                $formatted_shipping_zones = [];
+                $formatted_shipping_methods = [];
+                $day_names = [
+                    '0' => 'Sunday',
+                    '1' => 'Monday',
+                    '2' => 'Tuesday',
+                    '3' => 'Wednesday',
+                    '4' => 'Thursday',
+                    '5' => 'Friday',
+                    '6' => 'Saturday',
+                    'cus' => 'Custom',
+                ];
+
+                if ($date_format_value === 'custom' && !empty($date_format_custom)) {
+                    $resolved_date_format = $date_format_custom;
+                }
+
+                foreach ((array) $shipping_zones as $zone_id => $zone_name) {
+                    $formatted_shipping_zones[] = [
+                        'id' => (string) $zone_id,
+                        'name' => $zone_name,
+                    ];
+                }
+
+                foreach ((array) $shipping_methods as $method_id => $method) {
+                    $formatted_shipping_methods[] = [
+                        'id' => (string) $method_id,
+                        'zone' => isset($method['zone']) ? (string) $method['zone'] : '',
+                        'name' => isset($method['name']) ? $method['name'] : '',
+                        'title' => isset($method['title']) ? $method['title'] : '',
+                    ];
+                }
+
+                if (!empty($variation_id)) {
+                    $product = wc_get_product($variation_id);
+                } elseif (!empty($product_id)) {
+                    $product = wc_get_product($product_id);
+                } else {
+                    $product = null;
+                }
+
+                if ($product) {
+                    $resolved = null;
+                    $product_meta = [
+                        'product_id' => $product->get_id(),
+                        'type' => $product->get_type(),
+                        'enable' => get_post_meta($product->get_id(), 'wpced_enable', true),
+                        'rules' => get_post_meta($product->get_id(), 'wpced_rules', true) ?: [],
+                    ];
+
+                    if ($product->is_type('variation')) {
+                        $parent_id = $product->get_parent_id();
+                        $product_meta['parent_id'] = $parent_id;
+                        $product_meta['parent_enable'] = get_post_meta($parent_id, 'wpced_enable', true);
+                        $product_meta['parent_rules'] = get_post_meta($parent_id, 'wpced_rules', true) ?: [];
+                    }
+
+                    if (class_exists('Wpced_Frontend')) {
+                        $matched_rule = Wpced_Frontend::get_rule($product, $shipping_method ?: null);
+                        $resolved = [
+                            'product_id' => $product->get_id(),
+                            'type' => $product->get_type(),
+                            'shipping_method' => $shipping_method,
+                            'matched_rule' => !empty($matched_rule) ? [
+                                'key' => isset($matched_rule['key']) ? $matched_rule['key'] : 'default',
+                                'name' => isset($matched_rule['name']) ? $matched_rule['name'] : '',
+                                'apply' => isset($matched_rule['apply']) ? $matched_rule['apply'] : 'all',
+                                'apply_compare' => isset($matched_rule['apply_compare']) ? $matched_rule['apply_compare'] : 'equal',
+                                'apply_number' => isset($matched_rule['apply_number']) ? $matched_rule['apply_number'] : '0',
+                                'apply_val' => isset($matched_rule['apply_val']) ? (array) $matched_rule['apply_val'] : [],
+                                'zone' => isset($matched_rule['zone']) ? $matched_rule['zone'] : 'all',
+                                'method' => isset($matched_rule['method']) ? $matched_rule['method'] : 'all',
+                                'min_days' => isset($matched_rule['min']) ? $matched_rule['min'] : '',
+                                'max_days' => isset($matched_rule['max']) ? $matched_rule['max'] : '',
+                                'scheduled' => isset($matched_rule['scheduled']) ? $matched_rule['scheduled'] : '',
+                            ] : null,
+                            'date' => [
+                                'html' => Wpced_Frontend::get_product_date($product),
+                                'plain' => Wpced_Frontend::get_product_date($product, 'plain'),
+                                'unix' => Wpced_Frontend::get_product_date($product, 'u'),
+                            ],
+                            'range' => [
+                                'min' => null,
+                                'max' => null,
+                            ],
+                        ];
+
+                        if (!empty($matched_rule)) {
+                            $scheduled = isset($matched_rule['scheduled']) ? $matched_rule['scheduled'] : '';
+                            $min_time = null;
+                            $max_time = null;
+
+                            if (isset($matched_rule['min']) && $matched_rule['min'] !== '') {
+                                $min_time = Wpced_Frontend::get_date($matched_rule['min'], $scheduled);
+                            }
+
+                            if (isset($matched_rule['max']) && $matched_rule['max'] !== '') {
+                                $max_time = Wpced_Frontend::get_date($matched_rule['max'], $scheduled);
+                            }
+
+                            if ($min_time !== null && $min_time !== '') {
+                                $resolved['range']['min'] = [
+                                    'value' => $min_time,
+                                    'is_numeric' => is_numeric($min_time),
+                                    'formatted' => is_numeric($min_time) ? Wpced_Frontend::format_date($min_time) : $min_time,
+                                ];
+                            }
+
+                            if ($max_time !== null && $max_time !== '') {
+                                $resolved['range']['max'] = [
+                                    'value' => $max_time,
+                                    'is_numeric' => is_numeric($max_time),
+                                    'formatted' => is_numeric($max_time) ? Wpced_Frontend::format_date($max_time) : $max_time,
+                                ];
+                            }
+                        }
+                    }
+                } elseif (!empty($product_id) || !empty($variation_id)) {
+                    return parent::sendError('invalid_product', 'Unable to find the requested product or variation', 404);
+                }
+
+                $response = [
+                    'settings' => [
+                        'date_format' => [
+                            'value' => $date_format_value,
+                            'custom' => $date_format_custom,
+                            'resolved' => $resolved_date_format
+                        ],
+                        'messages' => [
+                            'both_days' => isset($settings['text'])
+                                ? $settings['text']
+                                : 'Estimated delivery dates: %s',
+                            'min_days_only' => isset($settings['text_min'])
+                                ? $settings['text_min']
+                                : 'Earliest estimated delivery date: %s',
+                            'max_days_only' => isset($settings['text_max'])
+                                ? $settings['text_max']
+                                : 'Latest estimated delivery date: %s',
+                            'cart_item' => isset($settings['text_cart_item'])
+                                ? $settings['text_cart_item']
+                                : 'Estimated delivery date',
+                            'cart_overall' => isset($settings['text_cart_overall'])
+                                ? $settings['text_cart_overall']
+                                : 'Overall estimated dispatch date: %s',
+                        ],
+                        'position' => [
+                            'archive' => isset($settings['position_archive']) ? $settings['position_archive'] : 'above_add_to_cart',
+                            'single' => isset($settings['position_single']) ? $settings['position_single'] : '31'
+                        ],
+                        'cart' => [
+                            'item_mode' => isset($settings['cart_item']) ? $settings['cart_item'] : 'no',
+                            'show_items' => isset($settings['cart_item']) && in_array($settings['cart_item'], ['yes', 'yes_data']),
+                            'overall_mode' => isset($settings['cart_overall']) ? $settings['cart_overall'] : 'yes',
+                            'show_overall' => isset($settings['cart_overall']) && in_array($settings['cart_overall'], ['yes', 'yes_text']),
+                            'overall_format' => isset($settings['cart_overall_format']) ? $settings['cart_overall_format'] : 'latest'
+                        ],
+                        'order' => [
+                            'show_items' => isset($settings['order_item']) ? $settings['order_item'] === 'yes' : false
+                        ],
+                        'extra_time_line' => isset($settings['extra_time_line']) ? $settings['extra_time_line'] : '15:00',
+                        'reload_dates' => isset($settings['reload_dates']) ? $settings['reload_dates'] === 'yes' : false,
+                        'skipped_dates' => !empty($settings['skipped_dates']) ? array_map(function($date) use ($day_names) {
+                            return [
+                                'type' => isset($date['type']) ? $date['type'] : '',
+                                'name' => isset($date['type'], $day_names[$date['type']]) ? $day_names[$date['type']] : '',
+                                'value' => isset($date['val']) ? $date['val'] : ''
+                            ];
+                        }, $settings['skipped_dates']) : [],
+                        'capabilities' => [
+                            'supports_custom_skipped_dates' => false,
+                            'supports_skipped_date_range' => false,
+                            'supports_scheduled_delivery_date' => false,
+                        ],
+                    ],
+                    'rules' => array_map(function($rule, $key) {
+                        return [
+                            'id' => $key,
+                            'name' => isset($rule['name']) ? $rule['name'] : '',
+                            'min_days' => isset($rule['min']) ? (int)$rule['min'] : 5,
+                            'max_days' => isset($rule['max']) ? (int)$rule['max'] : 10,
+                            'apply' => [
+                                'type' => isset($rule['apply']) ? $rule['apply'] : 'all',
+                                'compare' => isset($rule['apply_compare']) ? $rule['apply_compare'] : 'equal',
+                                'number' => isset($rule['apply_number']) ? $rule['apply_number'] : '0',
+                                'values' => isset($rule['apply_val']) ? (array)$rule['apply_val'] : []
+                            ],
+                            'shipping' => [
+                                'zone' => isset($rule['zone']) ? $rule['zone'] : 'all',
+                                'method' => isset($rule['method']) ? $rule['method'] : 'all'
+                            ],
+                            'scheduled' => isset($rule['scheduled']) ? $rule['scheduled'] : ''
+                        ];
+                    }, $rules, array_keys($rules)),
+                    'shipping' => [
+                        'zones' => $formatted_shipping_zones,
+                        'methods' => $formatted_shipping_methods,
+                    ],
+                    'product' => $product_meta,
+                    'resolved' => $resolved,
+                    'info' => [
+                        'shortcode' => '[wpced]',
+                        'current_time' => current_time('mysql'),
+                        'timezone' => wp_timezone_string(),
+                        'request' => [
+                            'product_id' => $product_id,
+                            'variation_id' => $variation_id,
+                            'shipping_method' => $shipping_method,
+                        ],
+                    ]
+                ];
+
+                return new WP_REST_Response($response, 200);
+
+            } catch (Exception $e) {
+                return new WP_Error('estimated_delivery_error', $e->getMessage(), array('status' => 500));
+            }
+        } else {
+            return parent::send_invalid_plugin_error("You need to install and active WPC Estimated Delivery Date for WooCommerce plugin to use this api");
+        }
     }
 
     public function get_ddates($request)
@@ -1401,7 +1647,7 @@ class FlutterWoo extends FlutterBaseController
         $helper = new FlutterBlogHelper();
         return $helper->get_blog_from_dynamic_link($request);
     }
-    
+
     function create_blog($request){
 		$helper = new FlutterBlogHelper();
         return $helper->create_blog($request);
@@ -1461,7 +1707,7 @@ class FlutterWoo extends FlutterBaseController
             $sql .= " LIMIT %d OFFSET %d";
             $sql = $wpdb->prepare($sql, $per_page, $page);
         }
-       
+
         $items = $wpdb->get_results($sql);
 
         if(count($items) > 0){
@@ -1537,10 +1783,10 @@ class FlutterWoo extends FlutterBaseController
 
     /**
      * custom_product_tabs_content
-     * 
+     *
      * Clone from function `custom_product_tabs_content` of
      * `PSCW_PRODUCT_SIZE_CHART_F_WOO_Front_end`
-     * 
+     *
      * Plugin Product Size Chart For WooCommerce
      * https://wordpress.org/plugins/product-size-chart-for-woo/
      *
